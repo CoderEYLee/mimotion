@@ -162,18 +162,46 @@ def push_feishu_webhook(key, title, content):
     """
     推送飞书通知，WebHook方式，需要注册飞书并配置机器人到对应的推送群。然后提取对应的key
 
+    使用互动卡片 JSON schema 2.0：锁屏摘要(config.summary)与群内正文(body)使用同一段文案，便于对比效果。
+
     :param key: WebHook机器人的key
-    :param title: 推送标题
-    :param content: 推送内容，虽然支持markdown，但是在使用飞书时，消息不能被完整展示，直接使用纯文本效果会更好
+    :param title: 推送标题（放入卡片 header）
+    :param content: 推送内容
     :return:
     """
 
     requestUrl = f"https://open.feishu.cn/open-apis/bot/v2/hook/{key}"
 
+    # 锁屏摘要与群内正文保持一致（标题+正文）
+    card_text = f"{title}\n{content}"
+    header_title = str(title).replace("\n", " ").strip() or "通知"
+
     payload = {
-        "msg_type": "text",
-        "content": {
-            "text": f"""{title}\n{content}"""
+        "msg_type": "interactive",
+        "card": {
+            "schema": "2.0",
+            "config": {
+                "update_multi": True,
+                "width_mode": "fill",
+                "summary": {
+                    "content": card_text
+                }
+            },
+            "header": {
+                "title": {
+                    "tag": "plain_text",
+                    "content": header_title
+                },
+                "template": "blue"
+            },
+            "body": {
+                "elements": [
+                    {
+                        "tag": "markdown",
+                        "content": card_text
+                    }
+                ]
+            }
         }
     }
 
@@ -181,8 +209,8 @@ def push_feishu_webhook(key, title, content):
         response = requests.post(requestUrl, json=payload)
         if response.status_code == 200:
             json_res = response.json()
-            if json_res.get('StatusCode') == 0:
-                print(f"飞书推送完毕：{json_res['msg']}")
+            if json_res.get('StatusCode') == 0 or json_res.get('code') == 0:
+                print(f"飞书推送完毕：{json_res.get('msg', 'ok')}")
             else:
                 print(f"飞书推送失败：{json_res.get('msg', '未知错误')}")
         else:

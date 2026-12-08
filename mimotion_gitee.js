@@ -617,16 +617,44 @@ async function pushWechatWebhook(key, title, content) {
 }
 
 /**
- * 飞书 Webhook 推送（文本格式）
+ * 飞书 Webhook 推送（互动卡片 JSON schema 2.0）
+ * 锁屏摘要(config.summary)与群内正文(body)使用同一段文案，便于对比效果。
  * @param {string} key - Webhook 机器人的 key
- * @param {string} title - 推送标题
+ * @param {string} title - 推送标题（放入卡片 header）
  * @param {string} content - 推送内容
  */
 async function pushFeishuWebhook(key, title, content) {
   const url = `https://open.feishu.cn/open-apis/bot/v2/hook/${key}`;
+  // 锁屏摘要与群内正文保持一致（标题+正文）
+  const cardText = `${title}\n${content}`;
+  const headerTitle = String(title).replace(/\n/g, ' ').trim() || '通知';
   const payload = {
-    msg_type: 'text',
-    content: { text: `# ${title}\n${content}` },
+    msg_type: 'interactive',
+    card: {
+      schema: '2.0',
+      config: {
+        update_multi: true,
+        width_mode: 'fill',
+        summary: {
+          content: cardText,
+        },
+      },
+      header: {
+        title: {
+          tag: 'plain_text',
+          content: headerTitle,
+        },
+        template: 'blue',
+      },
+      body: {
+        elements: [
+          {
+            tag: 'markdown',
+            content: cardText,
+          },
+        ],
+      },
+    },
   };
   try {
     console.log(`[Push] 飞书推送: ${title}`);
