@@ -17,13 +17,13 @@ def format_now():
     return get_beijing_time().strftime("%Y-%m-%d %H:%M:%S")
 
 
-NOTIFY_HEADING = "github执行步数通知"
+NOTIFY_HEADING = "执行步数通知（github）"
 NOTIFY_SOURCE = "来源：https://github.com/CoderEYLee/mimotion"
 
 
 def notification_title():
     """推送标题：时间单独一行，下一行是通知名称"""
-    return f"{format_now()}\n{NOTIFY_HEADING}"
+    return f"{format_now()}{NOTIFY_HEADING}"
 
 
 def append_notify_source(content):
@@ -158,12 +158,10 @@ def push_wechat_webhook(key, title, content):
 def buildWeChatContent(title, content) -> str:
     return f"""{title}\n{content}"""
 
-def push_feishu_webhook(key, title, content):
+def push_feishu_webhook(key, title, content, header_title=None):
     """
     推送飞书通知，WebHook方式，需要注册飞书并配置机器人到对应的推送群。然后提取对应的key
-
     使用互动卡片 JSON schema 2.0：锁屏摘要(config.summary)与群内正文(body)使用同一段文案，便于对比效果。
-
     :param key: WebHook机器人的key
     :param title: 推送标题（放入卡片 header）
     :param content: 推送内容
@@ -174,7 +172,10 @@ def push_feishu_webhook(key, title, content):
 
     # 锁屏摘要与群内正文保持一致（标题+正文）
     card_text = f"{title}\n{content}"
-    header_title = str(title).replace("\n", " ").strip() or "通知"
+    if header_title is None:
+        header_title = str(title).replace("\n", " ").strip() or "通知"
+    else:
+        header_title = str(header_title).strip() or "通知"
 
     payload = {
         "msg_type": "interactive",
@@ -402,7 +403,9 @@ def push_to_feishu_webhook(exec_results, summary, config: PushConfig):
                     content += f'\n- 账号：{user_display}刷步数成功，接口返回：{short_push_msg(exec_result["msg"])}'
                 else:
                     content += f'\n- 账号：{user_display}刷步数失败，失败原因：{short_push_msg(exec_result["msg"])}'
-        content = append_notify_source(content)
-        push_feishu_webhook(config.push_feishu_webhook_key, notification_title(), content)
+        # 来源另起一行，用 <br> 只换行、不空行；单个 \n 会被飞书列表吞掉
+        content = f"{content.rstrip()}<br>{NOTIFY_SOURCE}"
+        # 正文只保留时间
+        push_feishu_webhook(config.push_feishu_webhook_key, format_now(), content, header_title=NOTIFY_HEADING)
     else:
         print("未配置 FEISHU_WEBHOOK_KEY 跳过飞书推送")
