@@ -171,7 +171,7 @@ def push_feishu_webhook(key, title, content, header_title=None):
     requestUrl = f"https://open.feishu.cn/open-apis/bot/v2/hook/{key}"
 
     # 锁屏摘要与群内正文保持一致（标题+正文）
-    card_text = f"{title}\n{content}"
+    card_text = f"{title}\n{content}" if str(title).strip() else str(content)
     if header_title is None:
         header_title = str(title).replace("\n", " ").strip() or "通知"
     else:
@@ -403,9 +403,8 @@ def push_to_feishu_webhook(exec_results, summary, config: PushConfig):
                     content += f'\n- 账号：{user_display}刷步数成功，接口返回：{short_push_msg(exec_result["msg"])}'
                 else:
                     content += f'\n- 账号：{user_display}刷步数失败，失败原因：{short_push_msg(exec_result["msg"])}'
-        # 来源另起一行，用 <br> 只换行、不空行；单个 \n 会被飞书列表吞掉
-        content = f"{content.rstrip()}<br>{NOTIFY_SOURCE}"
-        # 正文只保留时间
-        push_feishu_webhook(config.push_feishu_webhook_key, format_now(), content, header_title=NOTIFY_HEADING)
+        # 时间放到来源之前。来源另起一行，用 <br> 只换行、不空行；单个 \n 会被飞书列表吞掉
+        content = f"{content.rstrip()}<br>{format_now()}<br>{NOTIFY_SOURCE}"
+        push_feishu_webhook(config.push_feishu_webhook_key, "", content, header_title=NOTIFY_HEADING)
     else:
         print("未配置 FEISHU_WEBHOOK_KEY 跳过飞书推送")
