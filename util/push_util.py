@@ -158,7 +158,7 @@ def push_wechat_webhook(key, title, content):
 def buildWeChatContent(title, content) -> str:
     return f"""{title}\n{content}"""
 
-def push_feishu_webhook(key, title, content, header_title=None):
+def push_feishu_webhook(key, title, content, header_title=None, header_subtitle=None):
     """
     推送飞书通知，WebHook方式，需要注册飞书并配置机器人到对应的推送群。然后提取对应的key
     使用互动卡片 JSON schema 2.0：锁屏摘要(config.summary)与群内正文(body)使用同一段文案，便于对比效果。
@@ -205,6 +205,11 @@ def push_feishu_webhook(key, title, content, header_title=None):
             }
         }
     }
+    if header_subtitle is not None and str(header_subtitle).strip():
+        payload["card"]["header"]["subtitle"] = {
+            "tag": "plain_text",
+            "content": str(header_subtitle).strip()
+        }
 
     try:
         response = requests.post(requestUrl, json=payload)
@@ -403,8 +408,8 @@ def push_to_feishu_webhook(exec_results, summary, config: PushConfig):
                     content += f'\n- 账号：{user_display}刷步数成功，接口返回：{short_push_msg(exec_result["msg"])}'
                 else:
                     content += f'\n- 账号：{user_display}刷步数失败，失败原因：{short_push_msg(exec_result["msg"])}'
-        # 时间放到来源之前。来源另起一行，用 <br> 只换行、不空行；单个 \n 会被飞书列表吞掉
-        content = f"{content.rstrip()}<br>{format_now()}<br>{NOTIFY_SOURCE}"
-        push_feishu_webhook(config.push_feishu_webhook_key, "", content, header_title=NOTIFY_HEADING)
+        # 时间放到蓝色标题栏、标题正下方（header.subtitle）。来源另起一行，用 <br> 只换行、不空行；单个 \n 会被飞书列表吞掉
+        content = f"{content.rstrip()}<br>{NOTIFY_SOURCE}"
+        push_feishu_webhook(config.push_feishu_webhook_key, "", content, header_title=NOTIFY_HEADING, header_subtitle=format_now())
     else:
         print("未配置 FEISHU_WEBHOOK_KEY 跳过飞书推送")
