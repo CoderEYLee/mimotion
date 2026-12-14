@@ -394,7 +394,8 @@ def push_to_feishu_webhook(exec_results, summary, config: PushConfig):
     # 判断是否需要飞书推送
     if config.push_feishu_webhook_key and config.push_feishu_webhook_key != '' and config.push_feishu_webhook_key != 'NO':
 
-        content = f'{summary}'
+        # 去掉 summary 开头的空行，锁屏摘要从「Github 执行」开始，尽量多展示内容
+        content = f'{summary}'.lstrip()
         if len(exec_results) >= config.push_plus_max:
             content += '\n- 账号数量过多，详细情况请前往github actions中查看'
         else:

@@ -294,7 +294,7 @@ def execute():
         elif result['success'] is True:
             success_count += 1
     failed_count = total - success_count - expired_count
-    summary = f"\nGithub 执行账号总数{total}，成功：{success_count}，失败：{failed_count}，已过期：{expired_count}"
+    summary = f"\nGithub账号总数{total},成功{success_count},失败{failed_count},过期{expired_count}"
     print(summary)
     push_util.push_results(push_results, summary, push_config)
 
