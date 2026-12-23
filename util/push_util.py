@@ -158,7 +158,7 @@ def push_wechat_webhook(key, title, content):
 def buildWeChatContent(title, content) -> str:
     return f"""{title}\n{content}"""
 
-def push_feishu_webhook(key, title, content, header_title=None, header_subtitle=None):
+def push_feishu_webhook(key, title, content, header_title=None, header_subtitle=None, source=None):
     """
     推送飞书通知，WebHook方式，需要注册飞书并配置机器人到对应的推送群。然后提取对应的key
     使用互动卡片 JSON schema 2.0：锁屏摘要(config.summary)与群内正文(body)使用同一段文案，便于对比效果。
@@ -210,6 +210,16 @@ def push_feishu_webhook(key, title, content, header_title=None, header_subtitle=
             "tag": "plain_text",
             "content": str(header_subtitle).strip()
         }
+    # 来源单独放在分割线下面，不跟在正文最后一行后面
+    if source is not None and str(source).strip():
+        payload["card"]["config"]["summary"]["content"] = f"{card_text}\n{str(source).strip()}"
+        payload["card"]["body"]["elements"].extend([
+            {"tag": "hr"},
+            {
+                "tag": "markdown",
+                "content": str(source).strip()
+            }
+        ])
 
     try:
         response = requests.post(requestUrl, json=payload)
@@ -409,8 +419,15 @@ def push_to_feishu_webhook(exec_results, summary, config: PushConfig):
                     content += f'\n- 账号：{user_display}刷步数成功，接口返回：{short_push_msg(exec_result["msg"])}'
                 else:
                     content += f'\n- 账号：{user_display}刷步数失败，失败原因：{short_push_msg(exec_result["msg"])}'
-        # 时间放到蓝色标题栏、标题正下方（header.subtitle）。来源另起一行，用 <br> 只换行、不空行；单个 \n 会被飞书列表吞掉
-        content = f"{content.rstrip()}<br>{NOTIFY_SOURCE}"
-        push_feishu_webhook(config.push_feishu_webhook_key, "", content, header_title=NOTIFY_HEADING, header_subtitle=format_now())
+        # 时间放到蓝色标题栏、标题正下方（header.subtitle）。来源单独成块，上面加分割线
+        content = content.rstrip()
+        push_feishu_webhook(
+            config.push_feishu_webhook_key,
+            "",
+            content,
+            header_title=NOTIFY_HEADING,
+            header_subtitle=format_now(),
+            source=NOTIFY_SOURCE,
+        )
     else:
         print("未配置 FEISHU_WEBHOOK_KEY 跳过飞书推送")
