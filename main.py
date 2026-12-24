@@ -203,8 +203,9 @@ class MiMotionRunner:
         last_step_time = token_info.get("last_step_time") if token_info else None
 
         if last_step and last_step_time:
-            today = datetime.now().strftime("%Y-%m-%d")
-            last_date = datetime.fromtimestamp(int(last_step_time) / 1000).strftime("%Y-%m-%d")
+            bj_tz = pytz.timezone("Asia/Shanghai")
+            today = get_beijing_time().strftime("%Y-%m-%d")
+            last_date = datetime.fromtimestamp(int(last_step_time) / 1000, bj_tz).strftime("%Y-%m-%d")
             if today == last_date:
                 # 同一天：步数必须大于上次
                 if int(step) <= int(last_step):
